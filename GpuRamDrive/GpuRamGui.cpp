@@ -37,6 +37,9 @@ OTHER DEALINGS IN THE SOFTWARE.
 #define SWM_TRAYINTERACTION    WM_APP + 1
 #define IDT_TIMER1 1001
 
+// Registered message for TaskbarCreated - sent when Explorer restarts
+static UINT WM_TASKBARCREATED = 0;
+
 #pragma comment(linker,"\"/manifestdependency:type='win32' \
 name='Microsoft.Windows.Common-Controls' version='6.0.0.0' \
 processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
@@ -698,6 +701,12 @@ LRESULT CALLBACK GpuRamGui::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
 {
 	GpuRamGui* _this = (GpuRamGui*)(GetWindowLongPtr(hWnd, GWLP_USERDATA));
 
+	// Initialize the TaskbarCreated message ID on first call
+	if (WM_TASKBARCREATED == 0)
+	{
+		WM_TASKBARCREATED = RegisterWindowMessage(L"TaskbarCreated");
+	}
+
 	switch (message)
 	{
 		case WM_CREATE:
@@ -860,8 +869,19 @@ LRESULT CALLBACK GpuRamGui::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
 				}
 			}
 			break;
+
+		// Handle TaskbarCreated - called when Explorer restarts and taskbar is recreated
 		default:
 		{
+			// Check if this is the TaskbarCreated message
+			if (message == WM_TASKBARCREATED)
+			{
+				if (_this)
+				{
+					_this->CreateTryIcon();
+				}
+				return 0;
+			}
 			return DefWindowProc(hWnd, message, wParam, lParam);
 		}
 	}
